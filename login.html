@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillPro Institute - Login</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&family=Noto+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="./styles/login.css" />
+</head>
+
+<body>
+<div class="page">
+
+  <!-- LEFT HERO -->
+  <section class="hero">
+    <div class="hero-overlay"></div>
+
+    <div class="hero-content">
+      <div class="logo-box">
+        <span class="material-symbols-outlined">school</span>
+      </div>
+
+      <h1>
+        Shape Your Future at <span>SkillPro</span>
+      </h1>
+
+      <p>
+        Join Sri Lanka's premier vocational institute. Access your portal to manage courses and track progress.
+      </p>
+    </div>
+  </section>
+
+  <!-- RIGHT FORM -->
+  <section class="auth">
+    <div class="auth-container">
+
+      <div class="role-tabs">
+          <button class="active" data-role="student">Student</button>
+          <button data-role="instructor">Instructor</button>
+          <button data-role="admin">Admin</button>
+      </div>
+      
+      <div class="auth-header">
+        <h2>Welcome Back</h2>
+        <p>Enter your credentials to access your dashboard.</p>
+      </div>
+
+      <form class="login-form" action="login.php" method="POST">
+        <input type="hidden" name="role" id="roleInput" value="student" />
+
+        <div class="field">
+          <label>Email</label>
+          <div class="input-wrapper">
+            <span class="material-symbols-outlined">mail</span>
+            <input type="text" name="email" placeholder="user@skillpro.lk"  required/>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Password</label>
+          <div class="input-wrapper">
+            <span class="material-symbols-outlined">lock</span>
+            <input type="password" name="password" placeholder="••••••••" required/>
+            <button type="button" class="eye">
+              <span class="material-symbols-outlined">visibility</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-meta">
+          <label class="remember">
+            <input type="checkbox"/>
+            Remember me
+          </label>
+          <a href="#">Forgot Password?</a>
+        </div>
+
+        <button class="submit">
+          Log In
+          <span class="material-symbols-outlined">login</span>
+        </button>
+      </form>
+
+      <div class="divider">
+        <span>Don't have an account?</span>
+      </div>
+
+      <a href="./register.html" class="register-link">
+        Register Now
+        <span class="material-symbols-outlined">arrow_forward</span>
+      </a>
+
+      <footer>
+        © 2024 SkillPro Institute <br/>
+        <a href="#">Privacy Policy</a> • <a href="#">Help Center</a>
+      </footer>
+
+    </div>
+  </section>
+
+</div>
+</body>
+
+<script>
+  // Role selection
+  const roleButtons = document.querySelectorAll(".role-tabs button");
+  const roleInput = document.getElementById("roleInput");
+
+  roleButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      roleButtons.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      roleInput.value = btn.dataset.role;
+    });
+  });
+
+  // Handle alerts from PHP
+  const params = new URLSearchParams(window.location.search);
+  const status = params.get("status");
+
+  if (status === "invalid") alert("Invalid email or password.");
+  if (status === "role_mismatch") alert("You selected the wrong role.");
+  if (status === "missing") alert("All fields are required.");
+
+  if (status === "success_student") {
+    alert("Login successful!");
+    location.href = "courses.php";
+  }
+
+  if (status === "success_admin") {
+    alert("Welcome Admin!");
+    location.href = "admin.php";
+  }
+
+  if (status === "success_instructor") {
+    alert("Welcome Instructor!");
+    location.href = "instructor.html";
+  }
+
+  // Clean URL
+  if (status) {
+    history.replaceState({}, document.title, location.pathname);
+  }
+</script>
+
+</html>

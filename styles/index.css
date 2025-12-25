@@ -1,0 +1,219 @@
+/* =====================
+   VARIABLES
+   ===================== */
+:root {
+  --primary: #13ec5b;
+  --primary-dark: #005a9e;
+  --bg-light: #f5f5f5;
+  --surface: #ffffff;
+  --text-dark: #333;
+  --radius: 12px;
+}
+
+/* =====================
+   RESET & BASE
+   ===================== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Lexend", sans-serif;
+  background: var(--bg-light);
+  color: var(--text-dark);
+  line-height: 1.6;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* =====================
+   UTILITIES
+   ===================== */
+.container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 0 1rem;
+}
+
+.section {
+  padding: 4rem 0;
+}
+
+.center {
+  text-align: center;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+/* =====================
+   HEADER
+   ===================== */
+.header {
+  background: white;
+  position: sticky;
+  top: 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 0;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nav {
+  display: flex;
+  gap: 2rem;
+}
+
+.nav a:hover {
+  color: var(--primary-dark);
+}
+
+#p-vision{
+    margin-bottom: 15px;
+}
+
+/* =====================
+   BUTTON
+   ===================== */
+.btn-primary {
+  background: var(--primary);
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+/* =====================
+   HERO
+   ===================== */
+.hero {
+  min-height: 70vh;
+  background:
+    linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.7)),
+    url("https://images.unsplash.com/photo-1521737604893-d14cc237f11d");
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.hero-content {
+  max-width: 700px;
+  color: white;
+}
+
+.hero h2 {
+  font-size: 3rem;
+  font-weight: 900;
+}
+
+/* =====================
+   CARDS
+   ===================== */
+.card {
+  background: var(--surface);
+  padding: 1.5rem;
+  border-radius: var(--radius);
+  text-align: center;
+  margin-top: 30px;
+}
+
+.card span {
+  font-size: 2.5rem;
+  color: var(--primary-dark);
+}
+
+/* =====================
+   COURSES
+   ===================== */
+.light-bg {
+  background: #eee;
+}
+
+.course-card {
+  background: white;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.course-img {
+  height: 180px;
+  background-size: cover;
+  background-position: center;
+}
+
+.course-body {
+  padding: 1rem;
+}
+
+.course-body a {
+  font-weight: bold;
+  color: var(--primary-dark);
+}
+
+#h2-course-sec{
+    margin-bottom: 30px;
+}
+
+/* =====================
+   FOOTER
+   ===================== */
+.footer {
+  background: white;
+  border-top: 1px solid #ddd;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+  padding: 3rem 0;
+}
+
+.footer-grid a {
+  display: block;
+  margin-top: 0.5rem;
+}
+
+.footer-bottom {
+  text-align: center;
+  padding: 1rem;
+  font-size: 0.8rem;
+  border-top: 1px solid #ddd;
+}
+
+/* =====================
+   RESPONSIVE
+   ===================== */
+@media (max-width: 768px) {
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .nav {
+    display: none;
+  }
+
+  .hero h2 {
+    font-size: 2rem;
+  }
+}
