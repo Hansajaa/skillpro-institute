@@ -80,6 +80,7 @@ a {
 .nav {
   display: flex;
   gap: 2rem;
+  align-items: center;
 }
 
 .nav a:hover {
@@ -98,6 +99,36 @@ a {
   padding: 0.6rem 1.2rem;
   border-radius: 8px;
   font-weight: 700;
+}
+
+.btn-logout {
+  background: #dc2626;
+  color: white;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.btn-logout:hover {
+  background: #b91c1c;
+}
+
+/* =====================
+   USER AREA
+   ===================== */
+.user-area {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.user-email {
+  font-size: 0.95rem;
+  color: var(--text-dark);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 /* =====================
@@ -211,6 +242,14 @@ a {
 
   .nav {
     display: none;
+  }
+
+  .user-area {
+    gap: 0.8rem;
+  }
+
+  .user-email {
+    font-size: 0.85rem;
   }
 
   .hero h2 {

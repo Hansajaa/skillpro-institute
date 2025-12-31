@@ -1,6 +1,60 @@
 <!DOCTYPE html>
 
 <html lang="en">
+<?php
+session_start();
+
+if (!isset($_SESSION['logged_in']) || $_SESSION['role'] !== 'student') {
+    header("Location: login.html");
+    exit;
+}
+
+require "db.php";
+
+$course_id = $_GET['course_id'] ?? null;
+if (!$course_id) {
+    header("Location: courses.php");
+    exit;
+}
+
+$course = $conn->prepare("SELECT c.* FROM courses c WHERE c.course_id = ?");
+$course->bind_param("i", $course_id);
+$course->execute();
+$result = $course->get_result();
+if ($result->num_rows === 0) {
+    header("Location: courses.php");
+    exit;
+}
+$course = $result->fetch_assoc();
+
+// Fetch instructors
+$instructors_query = $conn->prepare("SELECT u.full_name, i.bio, i.expertise FROM course_instructors ci JOIN instructors i ON ci.instructor_id = i.instructor_id JOIN users u ON i.user_id = u.user_id WHERE ci.course_id = ?");
+$instructors_query->bind_param("i", $course_id);
+$instructors_query->execute();
+$instructors_result = $instructors_query->get_result();
+
+// Check if already registered
+$student_id = $_SESSION['user_id'];
+$registered = $conn->prepare("SELECT status FROM registrations WHERE student_id = ? AND course_id = ?");
+$registered->bind_param("ii", $student_id, $course_id);
+$registered->execute();
+$reg_result = $registered->get_result();
+$registration_status = null;
+if ($reg_result->num_rows > 0) {
+    $reg = $reg_result->fetch_assoc();
+    $registration_status = $reg['status'];
+}
+
+// Handle registration
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register'])) {
+    if (!$registration_status) {
+        $stmt = $conn->prepare("INSERT INTO registrations (student_id, course_id, status) VALUES (?, ?, 'pending')");
+        $stmt->bind_param("ii", $student_id, $course_id);
+        $stmt->execute();
+        $registration_status = 'pending';
+    }
+}
+?>
 
 <head>
     <meta charset="utf-8" />
@@ -59,23 +113,17 @@
                     <div class="flex flex-1 justify-end gap-8">
                         <div class="hidden md:flex items-center gap-9">
                             <a class="text-[#0d1b12] dark:text-gray-300 dark:hover:text-white text-sm font-medium leading-normal"
-                                href="#">Courses</a>
+                                href="courses.php">Courses</a>
                             <a class="text-[#0d1b12] dark:text-gray-300 dark:hover:text-white text-sm font-medium leading-normal"
-                                href="#">About Us</a>
+                                href="about.html">About Us</a>
                             <a class="text-[#0d1b12] dark:text-gray-300 dark:hover:text-white text-sm font-medium leading-normal"
-                                href="#">Instructors</a>
+                                href="instructor.html">Instructors</a>
                             <a class="text-[#0d1b12] dark:text-gray-300 dark:hover:text-white text-sm font-medium leading-normal"
-                                href="#">Contact</a>
+                                href="contact.php">Contact</a>
                         </div>
-                        <div class="flex gap-2">
-                            <button
-                                class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-primary text-[#0d1b12] text-sm font-bold leading-normal tracking-[0.015em]">
-                                <span class="truncate">Login</span>
-                            </button>
-                            <button
-                                class="flex max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 bg-[#e7f3eb] dark:bg-gray-700 text-[#0d1b12] dark:text-white gap-2 text-sm font-bold leading-normal tracking-[0.015em] min-w-0 px-2.5">
-                                <span class="material-symbols-outlined">search</span>
-                            </button>
+                        <div class="flex gap-2 items-center">
+                            <span class="text-[#0d1b12] dark:text-white text-sm">👋 <?php echo htmlspecialchars($_SESSION['full_name']); ?></span>
+                            <a href="logout.php" class="bg-red-600 hover:bg-red-700 text-white text-sm font-medium px-3 py-1 rounded-md transition-colors">Logout</a>
                         </div>
                     </div>
                 </div>
@@ -85,37 +133,30 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 <div class="flex flex-wrap gap-2 mb-6">
                     <a class="text-[#4c9a66] dark:text-primary/80 text-base font-medium leading-normal"
-                        href="#">Home</a>
+                        href="index.php">Home</a>
                     <span class="text-[#4c9a66] dark:text-primary/80 text-base font-medium leading-normal">/</span>
                     <a class="text-[#4c9a66] dark:text-primary/80 text-base font-medium leading-normal"
-                        href="#">Courses</a>
+                        href="courses.php">Courses</a>
                     <span class="text-[#4c9a66] dark:text-primary/80 text-base font-medium leading-normal">/</span>
-                    <span class="text-[#0d1b12] dark:text-white text-base font-medium leading-normal">Web
-                        Development</span>
+                    <span class="text-[#0d1b12] dark:text-white text-base font-medium leading-normal"><?php echo htmlspecialchars($course['name']); ?></span>
                 </div>
                 <div class="w-full">
                     <div class="bg-cover bg-center flex flex-col justify-end overflow-hidden rounded-lg min-h-[320px]"
                         data-alt="Abstract image representing modern web development concepts with code snippets and network lines"
                         style='background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 40%), url("https://lh3.googleusercontent.com/aida-public/AB6AXuBux2c4uWKmv5vu6UNV0DZOx52knYUe-ZkEoosbzc4yi7nvlbHijq8Y5oq-TawGCMiKQpncP2zXRnaTEvkBi1C-MjY5NgBM1eo8F_PG4smh4s16y2w1FbYubxCDUu6ft4BFo7EXZrqqcEBHFfC-xblJJvLju9giUpmZLMEBV9XRVNOYisD57kpHWrnR4E5BCdo8Eb-Vytpvs9_xGicuY8ai772iL6gqlKdeNQv0_aes4kHJKLf6Hk7hZyF7FIywKSVln1ettqXQEIU");'>
                         <div class="p-8">
-                            <h1 class="text-white tracking-tight text-4xl font-bold leading-tight">Master the Art of
-                                Modern Web Development</h1>
+                            <h1 class="text-white tracking-tight text-4xl font-bold leading-tight"><?php echo htmlspecialchars($course['name']); ?></h1>
                         </div>
                     </div>
                 </div>
                 <div class="flex gap-3 p-3 flex-wrap pr-4 mt-4">
                     <div
                         class="flex h-8 shrink-0 items-center justify-center gap-x-2 rounded-lg bg-[#e7f3eb] dark:bg-gray-700 dark:text-gray-200 pl-4 pr-4">
-                        <p class="text-[#0d1b12] dark:text-gray-200 text-sm font-medium leading-normal">12 Weeks</p>
+                        <p class="text-[#0d1b12] dark:text-gray-200 text-sm font-medium leading-normal"><?php echo $course['duration_weeks']; ?> Weeks</p>
                     </div>
                     <div
                         class="flex h-8 shrink-0 items-center justify-center gap-x-2 rounded-lg bg-[#e7f3eb] dark:bg-gray-700 dark:text-gray-200 pl-4 pr-4">
-                        <p class="text-[#0d1b12] dark:text-gray-200 text-sm font-medium leading-normal">Beginner
-                            Friendly</p>
-                    </div>
-                    <div
-                        class="flex h-8 shrink-0 items-center justify-center gap-x-2 rounded-lg bg-[#e7f3eb] dark:bg-gray-700 dark:text-gray-200 pl-4 pr-4">
-                        <p class="text-[#0d1b12] dark:text-gray-200 text-sm font-medium leading-normal">Online</p>
+                        <p class="text-[#0d1b12] dark:text-gray-200 text-sm font-medium leading-normal"><?php echo htmlspecialchars($course['branch']); ?></p>
                     </div>
                     <div
                         class="flex h-8 shrink-0 items-center justify-center gap-x-2 rounded-lg bg-[#e7f3eb] dark:bg-gray-700 dark:text-gray-200 pl-4 pr-4">
@@ -127,62 +168,68 @@
                     <div class="lg:col-span-2">
                         <div class="border-b border-[#cfe7d7] dark:border-gray-700">
                             <div class="flex px-4 gap-8">
-                                <a class="flex flex-col items-center justify-center border-b-[3px] border-b-primary text-[#0d1b12] dark:text-white pb-[13px] pt-4"
-                                    href="#">
+                                <a id="tab-overview" class="tab-link flex flex-col items-center justify-center border-b-[3px] border-b-primary text-[#0d1b12] dark:text-white pb-[13px] pt-4 cursor-pointer"
+                                    onclick="showTab('overview')">
                                     <p class="text-sm font-bold leading-normal tracking-[0.015em]">Overview</p>
                                 </a>
-                                <a class="flex flex-col items-center justify-center border-b-[3px] border-b-transparent text-[#4c9a66] dark:text-gray-400 hover:text-[#0d1b12] dark:hover:text-white pb-[13px] pt-4"
-                                    href="#">
-                                    <p class="text-sm font-bold leading-normal tracking-[0.015em]">Curriculum</p>
-                                </a>
-                                <a class="flex flex-col items-center justify-center border-b-[3px] border-b-transparent text-[#4c9a66] dark:text-gray-400 hover:text-[#0d1b12] dark:hover:text-white pb-[13px] pt-4"
-                                    href="#">
+                                <a id="tab-instructors" class="tab-link flex flex-col items-center justify-center border-b-[3px] border-b-transparent text-[#4c9a66] dark:text-gray-400 hover:text-[#0d1b12] dark:hover:text-white pb-[13px] pt-4 cursor-pointer"
+                                    onclick="showTab('instructors')">
                                     <p class="text-sm font-bold leading-normal tracking-[0.015em]">Instructors</p>
                                 </a>
-                                <a class="flex flex-col items-center justify-center border-b-[3px] border-b-transparent text-[#4c9a66] dark:text-gray-400 hover:text-[#0d1b12] dark:hover:text-white pb-[13px] pt-4"
-                                    href="#">
+                                <a id="tab-schedule" class="tab-link flex flex-col items-center justify-center border-b-[3px] border-b-transparent text-[#4c9a66] dark:text-gray-400 hover:text-[#0d1b12] dark:hover:text-white pb-[13px] pt-4 cursor-pointer"
+                                    onclick="showTab('schedule')">
                                     <p class="text-sm font-bold leading-normal tracking-[0.015em]">Schedule &amp; Fees
                                     </p>
                                 </a>
                             </div>
                         </div>
-                        <div class="py-8 space-y-6 text-[#0d1b12] dark:text-gray-300 leading-relaxed">
+                        <div id="content-overview" class="tab-content py-8 space-y-6 text-[#0d1b12] dark:text-gray-300 leading-relaxed">
                             <h3 class="text-2xl font-bold text-[#0d1b12] dark:text-white">Course Overview</h3>
-                            <p>This comprehensive course is designed to take you from a beginner to a proficient web
-                                developer. You'll learn the fundamental building blocks of the web—HTML, CSS, and
-                                JavaScript—before diving into modern frameworks and tools like React and Node.js. Our
-                                project-based approach ensures you build a strong portfolio and gain the hands-on
-                                experience employers are looking for.</p>
-                            <h4 class="text-xl font-bold text-[#0d1b12] dark:text-white pt-4">What You'll Learn</h4>
-                            <ul class="list-disc list-inside space-y-2 pl-2">
-                                <li>Build responsive and interactive websites using HTML5, CSS3, and Flexbox/Grid.</li>
-                                <li>Master JavaScript fundamentals and advanced concepts like asynchronous programming.
-                                </li>
-                                <li>Develop dynamic single-page applications (SPAs) with the React framework.</li>
-                                <li>Create robust server-side applications and APIs using Node.js and Express.</li>
-                                <li>Understand database management with MongoDB and integrate it with your applications.
-                                </li>
-                                <li>Learn version control with Git and collaborate effectively on projects.</li>
-                            </ul>
-                            <h4 class="text-xl font-bold text-[#0d1b12] dark:text-white pt-4">Target Audience</h4>
-                            <p>This course is perfect for absolute beginners with no prior coding experience, career
-                                changers looking to enter the tech industry, designers who want to learn how to code
-                                their own creations, and anyone curious about building websites and applications from
-                                scratch.</p>
+                            <p><?php echo htmlspecialchars($course['description']); ?></p>
+                        </div>
+                        <div id="content-instructors" class="tab-content py-8 space-y-6 text-[#0d1b12] dark:text-gray-300 leading-relaxed" style="display: none;">
+                            <h3 class="text-2xl font-bold text-[#0d1b12] dark:text-white">Instructors</h3>
+                            <?php if ($instructors_result->num_rows > 0): ?>
+                                <div class="space-y-4">
+                                    <?php while ($instructor = $instructors_result->fetch_assoc()): ?>
+                                        <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                                            <h4 class="text-lg font-bold text-[#0d1b12] dark:text-white"><?php echo htmlspecialchars($instructor['full_name']); ?></h4>
+                                            <?php if ($instructor['expertise']): ?>
+                                                <p class="text-sm font-medium text-[#0d1b12] dark:text-white">Expertise: <?php echo htmlspecialchars($instructor['expertise']); ?></p>
+                                            <?php endif; ?>
+                                            <?php if ($instructor['bio']): ?>
+                                                <p class="text-sm text-gray-600 dark:text-gray-300 mt-2"><?php echo htmlspecialchars($instructor['bio']); ?></p>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endwhile; ?>
+                                </div>
+                            <?php else: ?>
+                                <p>No instructors assigned yet.</p>
+                            <?php endif; ?>
+                        </div>
+                        <div id="content-schedule" class="tab-content py-8 space-y-6 text-[#0d1b12] dark:text-gray-300 leading-relaxed" style="display: none;">
+                            <h3 class="text-2xl font-bold text-[#0d1b12] dark:text-white">Schedule & Fees</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <h4 class="text-xl font-bold text-[#0d1b12] dark:text-white">Schedule</h4>
+                                    <p>Classes are held on Mondays and Wednesdays from 6:00 PM to 8:00 PM.</p>
+                                    <p>Mode: <?php echo htmlspecialchars(ucfirst($course['mode'])); ?></p>
+                                </div>
+                                <div>
+                                    <h4 class="text-xl font-bold text-[#0d1b12] dark:text-white">Fees</h4>
+                                    <p>Full Course Fee: LKR <?php echo number_format($course['fee'], 0); ?></p>
+                                    <p>Payment plans available. Contact admissions for details.</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     <div class="lg:col-span-1">
                         <div class="sticky top-24">
                             <div
                                 class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
-                                <p class="text-3xl font-bold text-[#0d1b12] dark:text-white">LKR 75,000</p>
+                                <p class="text-3xl font-bold text-[#0d1b12] dark:text-white">LKR <?php echo number_format($course['fee'], 0); ?></p>
                                 <p class="text-sm text-gray-500 dark:text-gray-400">Full Course Fee</p>
                                 <div class="mt-6 space-y-3 text-sm">
-                                    <div class="flex items-center gap-3">
-                                        <span class="material-symbols-outlined text-primary">calendar_month</span>
-                                        <span class="font-medium text-[#0d1b12] dark:text-white">Next Start Date:</span>
-                                        <span class="text-gray-600 dark:text-gray-300">September 1, 2024</span>
-                                    </div>
                                     <div class="flex items-center gap-3">
                                         <span class="material-symbols-outlined text-primary">schedule</span>
                                         <span class="font-medium text-[#0d1b12] dark:text-white">Schedule:</span>
@@ -191,18 +238,20 @@
                                     <div class="flex items-center gap-3">
                                         <span class="material-symbols-outlined text-primary">language</span>
                                         <span class="font-medium text-[#0d1b12] dark:text-white">Mode:</span>
-                                        <span class="text-gray-600 dark:text-gray-300">Fully Online</span>
+                                        <span class="text-gray-600 dark:text-gray-300"><?php echo htmlspecialchars(ucfirst($course['mode'])); ?></span>
                                     </div>
                                 </div>
                                 <div class="mt-8 space-y-3">
-                                    <button
-                                        class="w-full flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-12 px-4 bg-primary text-[#0d1b12] text-base font-bold leading-normal tracking-[0.015em] hover:opacity-90 transition-opacity">
-                                        <span class="truncate">Enroll Now</span>
-                                    </button>
-                                    <button
-                                        class="w-full flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-12 px-4 bg-[#e7f3eb] dark:bg-gray-700 text-[#0d1b12] dark:text-white text-base font-bold leading-normal tracking-[0.015em] hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
-                                        <span class="truncate">Download Brochure</span>
-                                    </button>
+                                    <?php if (!$registration_status): ?>
+                                    <form method="post">
+                                        <button type="submit" name="register"
+                                            class="w-full flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-12 px-4 bg-primary text-[#0d1b12] text-base font-bold leading-normal tracking-[0.015em] hover:opacity-90 transition-opacity">
+                                            <span class="truncate">Register for Course</span>
+                                        </button>
+                                    </form>
+                                    <?php else: ?>
+                                    <p class="text-center text-lg font-bold text-[#0d1b12] dark:text-white">Registration Status: <?php echo ucfirst($registration_status); ?></p>
+                                    <?php endif; ?>
                                 </div>
                                 <div class="mt-6 text-center">
                                     <a class="text-sm text-[#4c9a66] dark:text-primary/90 hover:underline"
@@ -225,7 +274,28 @@
                 </div>
             </div>
         </footer>
-    </div>
+    <script>
+        function showTab(tabName) {
+            // Hide all tab contents
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.style.display = 'none');
+
+            // Remove active class from all tabs
+            const tabs = document.querySelectorAll('.tab-link');
+            tabs.forEach(tab => {
+                tab.classList.remove('border-b-primary', 'text-[#0d1b12]', 'dark:text-white');
+                tab.classList.add('border-b-transparent', 'text-[#4c9a66]', 'dark:text-gray-400');
+            });
+
+            // Show selected tab content
+            document.getElementById('content-' + tabName).style.display = 'block';
+
+            // Add active class to selected tab
+            const activeTab = document.getElementById('tab-' + tabName);
+            activeTab.classList.remove('border-b-transparent', 'text-[#4c9a66]', 'dark:text-gray-400');
+            activeTab.classList.add('border-b-primary', 'text-[#0d1b12]', 'dark:text-white');
+        }
+    </script>
 </body>
 
 </html>

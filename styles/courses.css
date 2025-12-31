@@ -80,6 +80,36 @@ a {
   cursor: pointer;
 }
 
+.btn-logout {
+  background: #dc2626;
+  color: white;
+  border: none;
+  padding: .5rem 1.2rem;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.btn-logout:hover {
+  background: #b91c1c;
+}
+
+/* USER AREA */
+.user-area {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.user-email {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
 /* PAGE */
 .page {
   padding: 2rem 0;
@@ -192,6 +222,20 @@ details label {
   gap: .8rem;
 }
 
+.course-body p {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.course-body h4 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .course-body ul {
   list-style: none;
   font-size: .9rem;
@@ -201,6 +245,27 @@ details label {
   display: flex;
   gap: .4rem;
   align-items: center;
+}
+
+/* MY COURSES */
+.my-courses {
+  margin-bottom: 2rem;
+}
+
+.my-courses h3 {
+  font-size: 1.5rem;
+  margin-bottom: 1rem;
+  color: var(--text);
+}
+
+.enrolled .enrollment-status {
+  background: var(--primary);
+  color: white;
+  padding: 0.5rem;
+  border-radius: var(--radius);
+  text-align: center;
+  margin-top: 1rem;
+  font-weight: 500;
 }
 
 /* FOOTER */
@@ -220,5 +285,13 @@ details label {
 
   .nav {
     display: none;
+  }
+
+  .user-area {
+    gap: 0.8rem;
+  }
+
+  .user-email {
+    font-size: 0.85rem;
   }
 }

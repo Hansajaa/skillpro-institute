@@ -1,3 +1,8 @@
+<?php
+session_start();
+$is_student_logged_in = isset($_SESSION['logged_in']) && $_SESSION['logged_in'] === true && $_SESSION['role'] === 'student';
+$student_name = $is_student_logged_in ? $_SESSION['full_name'] : '';
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -28,7 +33,17 @@
         <a href="./contact.php">Contact</a>
       </nav>
 
-      <a href="./login.html" class="btn-primary">Enroll Now</a>
+      <?php if ($is_student_logged_in): ?>
+        <div class="user-area">
+          <span class="user-email">
+            👋 <?php echo htmlspecialchars($student_name); ?>
+          </span>
+          <a href="./portal.php" class="btn-primary">Portal</a>
+          <a href="logout.php" class="btn-logout">Logout</a>
+        </div>
+      <?php else: ?>
+        <a href="./login.html" class="btn-primary">Enroll Now</a>
+      <?php endif; ?>
     </div>
   </header>
 

@@ -47,7 +47,7 @@ if ($page == 'students') {
         exit;
     }
     // fetch all students
-    $students = $conn->query("SELECT user_id, full_name, email, created_at FROM users WHERE role = 'student' ORDER BY created_at DESC");
+    $students = $conn->query("SELECT u.user_id, u.full_name, u.email, u.created_at, GROUP_CONCAT(c.name SEPARATOR ', ') as enrolled_courses FROM users u LEFT JOIN registrations r ON u.user_id = r.student_id AND r.status = 'approved' LEFT JOIN courses c ON r.course_id = c.course_id WHERE u.role = 'student' GROUP BY u.user_id ORDER BY u.created_at DESC");
 } elseif ($page == 'instructors') {
     $action = $_GET['action'] ?? 'view';
     $edit_instructor = null;
@@ -156,6 +156,23 @@ if ($page == 'students') {
     }
     // fetch all courses with instructors
     $courses = $conn->query("SELECT c.*, GROUP_CONCAT(u.full_name SEPARATOR ', ') as instructors FROM courses c LEFT JOIN course_instructors ci ON c.course_id = ci.course_id LEFT JOIN instructors i ON ci.instructor_id = i.instructor_id LEFT JOIN users u ON i.user_id = u.user_id GROUP BY c.course_id ORDER BY c.created_at DESC");
+} elseif ($page == 'registrations') {
+    if (isset($_GET['action']) && isset($_GET['id'])) {
+        $action = $_GET['action'];
+        $registration_id = $_GET['id'];
+        if ($action == 'approve') {
+            $stmt = $conn->prepare("UPDATE registrations SET status = 'approved' WHERE registration_id = ?");
+            $stmt->bind_param("i", $registration_id);
+            $stmt->execute();
+        } elseif ($action == 'reject') {
+            $stmt = $conn->prepare("UPDATE registrations SET status = 'rejected' WHERE registration_id = ?");
+            $stmt->bind_param("i", $registration_id);
+            $stmt->execute();
+        }
+        header("Location: admin.php?page=registrations");
+        exit;
+    }
+    $registrations = $conn->query("SELECT r.registration_id, r.status, r.registration_date, u.full_name as student_name, u.email as student_email, c.name as course_name FROM registrations r JOIN users u ON r.student_id = u.user_id JOIN courses c ON r.course_id = c.course_id ORDER BY r.registration_date DESC");
 } elseif ($page == 'inquiries') {
     if (isset($_GET['delete']) && isset($_GET['id'])) {
         $stmt = $conn->prepare("DELETE FROM inquiries WHERE inquiry_id = ?");
@@ -210,6 +227,10 @@ $dashboard_courses = $conn->query("SELECT c.name, GROUP_CONCAT(u.full_name SEPAR
                 <a href="admin.php?page=students" class="nav-item <?php echo $page == 'students' ? 'active' : ''; ?>">
                     <span class="material-symbols-outlined">group</span>
                     <span>Students</span>
+                </a>
+                <a href="admin.php?page=registrations" class="nav-item <?php echo $page == 'registrations' ? 'active' : ''; ?>">
+                    <span class="material-symbols-outlined">assignment</span>
+                    <span>Registrations</span>
                 </a>
                 <a href="admin.php?page=inquiries" class="nav-item <?php echo $page == 'inquiries' ? 'active' : ''; ?>">
                     <span class="material-symbols-outlined">chat</span>
@@ -466,6 +487,47 @@ $dashboard_courses = $conn->query("SELECT c.name, GROUP_CONCAT(u.full_name SEPAR
                             </form>
                         </div>
                     </div>
+                    <?php } elseif ($page == 'registrations') { ?>
+                    <div class="crud-container">
+                        <div class="crud-header">
+                            <h2>Course Registrations</h2>
+                        </div>
+                        <div class="card">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Student</th>
+                                        <th>Email</th>
+                                        <th>Course</th>
+                                        <th>Status</th>
+                                        <th>Registered At</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php while ($registration = $registrations->fetch_assoc()) { ?>
+                                    <tr>
+                                        <td><?php echo $registration['registration_id']; ?></td>
+                                        <td><?php echo htmlspecialchars($registration['student_name']); ?></td>
+                                        <td><?php echo htmlspecialchars($registration['student_email']); ?></td>
+                                        <td><?php echo htmlspecialchars($registration['course_name']); ?></td>
+                                        <td><span class="status-<?php echo $registration['status']; ?>"><?php echo ucfirst($registration['status']); ?></span></td>
+                                        <td><?php echo date('Y-m-d H:i', strtotime($registration['registration_date'])); ?></td>
+                                        <td>
+                                            <?php if ($registration['status'] == 'pending') { ?>
+                                            <div class="actions">
+                                                <a href="admin.php?page=registrations&action=approve&id=<?php echo $registration['registration_id']; ?>" class="primary-btn">Approve</a>
+                                                <a href="admin.php?page=registrations&action=reject&id=<?php echo $registration['registration_id']; ?>" class="primary-btn" onclick="return confirm('Reject this registration?')">Reject</a>
+                                            </div>
+                                            <?php } ?>
+                                        </td>
+                                    </tr>
+                                    <?php } ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                     <?php } elseif ($page == 'inquiries') { ?>
                     <div class="crud-container">
                         <div class="crud-header">
@@ -525,10 +587,12 @@ $dashboard_courses = $conn->query("SELECT c.name, GROUP_CONCAT(u.full_name SEPAR
                                         <td><?php echo $student['user_id']; ?></td>
                                         <td><?php echo htmlspecialchars($student['full_name']); ?></td>
                                         <td><?php echo htmlspecialchars($student['email']); ?></td>
-                                        <td>N/A</td>
+                                        <td><?php echo htmlspecialchars($student['enrolled_courses'] ?: 'None'); ?></td>
                                         <td>
-                                            <a href="admin.php?page=students&action=edit&id=<?php echo $student['user_id']; ?>" class="primary-btn">Edit</a>
-                                            <a href="admin.php?page=students&action=delete&id=<?php echo $student['user_id']; ?>" class="primary-btn" onclick="return confirm('Delete this student?')">Delete</a>
+                                            <div class="actions">
+                                                <a href="admin.php?page=students&action=edit&id=<?php echo $student['user_id']; ?>" class="primary-btn">Edit</a>
+                                                <a href="admin.php?page=students&action=delete&id=<?php echo $student['user_id']; ?>" class="primary-btn" onclick="return confirm('Delete this student?')">Delete</a>
+                                            </div>
                                         </td>
                                     </tr>
                                     <?php } ?>

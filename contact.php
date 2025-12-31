@@ -76,7 +76,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <h2>SkillPro Institute</h2>
             </div>
             <nav class="main-nav">
-                <a href="./index.html">Home</a>
+                <a href="./index.php">Home</a>
                 <a href="./courses.php">Courses</a>
                 <a href="./about.html">About</a>
                 <a href="./contact.php" class="active">Contact</a> </nav>
